@@ -65,6 +65,36 @@ export default function VyaparGrowthApp() {
     setStatus({ msg: `✓ Loaded ${uiOrders.length} orders from ${file.name}` });
   };
 
+  const handleOrdersPdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setStatus({ msg: 'Parsing PDF...' });
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch('/api/parse-pdf', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatus({ msg: data.error || 'Failed to parse PDF', err: true });
+      return;
+    }
+    const uiOrders = rescore(
+      data.orders.map((o: { externalOrderId: string; sku: string; amount: number | null; paymentMode: 'COD' | 'PREPAID'; pincode: string }) => ({
+        externalId: o.externalOrderId,
+        sku: o.sku,
+        amount: o.amount ?? 0,
+        paymentMode: o.paymentMode,
+        pincode: o.pincode,
+        city: `PIN ${o.pincode}`,
+        riskLevel: 'LOW' as RiskLevel,
+        reasons: [],
+        videoOk: false,
+        weightOk: false,
+      }))
+    );
+    setOrders(uiOrders);
+    setStatus({ msg: `✓ Loaded ${uiOrders.length} orders from ${file.name}` });
+  };
+
   const handleRtoHistoryCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -160,6 +190,11 @@ export default function VyaparGrowthApp() {
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800 }}>BharatFlow AI — Vyapar Growth</h1>
           <p style={{ fontSize: 13, color: '#475569' }}>Multi-Tenant RTO, SPF &amp; D2C COD-to-Prepaid Platform</p>
         </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <a href="/login" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
+            👤 Sign In / Multi-User
+          </a>
+        </div>
         <div style={{ display: 'flex', gap: 8, background: '#f1f5f9', padding: 4, borderRadius: 10 }}>
           <button
             onClick={() => handleModeChange('MARKETPLACE')}
@@ -225,6 +260,10 @@ export default function VyaparGrowthApp() {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
           <label style={{ padding: '8px 14px', background: '#0f172a', color: '#fff', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+            📄 Upload Orders PDF
+            <input type="file" accept=".pdf" onChange={handleOrdersPdf} style={{ display: 'none' }} />
+          </label>
+          <label style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
             📊 Upload Orders CSV
             <input type="file" accept=".csv" onChange={handleOrdersCsv} style={{ display: 'none' }} />
           </label>

@@ -40,3 +40,11 @@ test('RTO engine scores repeat-RTO pincode and high-value COD as HIGH', () => {
   assert.equal(risk.riskLevel, 'HIGH');
   assert.ok(risk.reasons.some((r) => r.includes('Repeat-RTO Pincode')));
 });
+
+test('PapaParse strips ₹ and commas from Indian currency amounts', () => {
+  const csv = 'order_id,sku,amount,payment_mode,pincode,city,address\nOD-99,SKU-1,"₹1,499",COD,306603,Pali,"12, MG Road, Nadol"';
+  const parsed = parseOrdersCsv(csv);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.data[0].amount, 1499);
+  assert.equal(parsed.data[0].address, '12, MG Road, Nadol');
+});

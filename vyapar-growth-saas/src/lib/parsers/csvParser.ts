@@ -35,7 +35,8 @@ export function parseOrdersCsv(csvText: string): CsvParseResult<OrderInput> {
   const orders: OrderInput[] = parsed.data.map((row, idx) => {
     const rawMode = (row.payment_mode || row.payment_type || 'COD').toUpperCase();
     const rawPhone = (row.phone || row.customer_phone || row.mobile || '').replace(/\D/g, '').slice(-10);
-    const rawAmt = parseFloat(row.amount || row.selling_price || row.total_amount || row.total || '');
+    const rawAmtStr = (row.amount || row.selling_price || row.total_amount || row.total || '').replace(/[₹,\s]/g, '');
+    const rawAmt = parseFloat(rawAmtStr);
     const amount = Number.isFinite(rawAmt) ? Math.round(rawAmt) : 0;
 
     return {
