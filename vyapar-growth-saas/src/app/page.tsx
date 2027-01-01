@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { parseOrdersCsv, exportOrdersCsv } from '../lib/parsers/csvParser';
 import { evaluateRtoRisk, OrderInput, RiskLevel } from '../lib/rtoEngine';
 
@@ -13,6 +14,9 @@ interface UiOrder extends OrderInput {
 }
 
 export default function VyaparGrowthApp() {
+  const router = useRouter();
+  const [user, setUser] = useState<{ name: string; email: string; role: 'OWNER' | 'STAFF' } | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [mode, setMode] = useState<'MARKETPLACE' | 'D2C'>('MARKETPLACE');
   const [storeName, setStoreName] = useState('KASTU DYNAMIC');
   const [upiId, setUpiId] = useState('bharatflow@okaxis');
@@ -26,6 +30,29 @@ export default function VyaparGrowthApp() {
     'Marketplace Mode Active:\n• Record 360° packing video showing AWB & SKU.\n• Verify parcel weight matches invoice.\n• Off-platform UPI nudges are disabled on Flipkart/Meesho.'
   );
   const [waHref, setWaHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/auth')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.user) {
+          setUser(data.user);
+        } else {
+          router.push('/login');
+        }
+      })
+      .catch(() => router.push('/login'))
+      .finally(() => setAuthLoading(false));
+  }, [router]);
+
+  const handleLogout = async () => {
+    await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'logout' }),
+    });
+    router.push('/login');
+  };
 
   const rescore = (list: UiOrder[], pins = rtoPincodes, skus = rtoSkus): UiOrder[] =>
     list.map((o) => {
@@ -183,6 +210,14 @@ export default function VyaparGrowthApp() {
       ? orders.filter((o) => o.videoOk && o.weightOk).length
       : orders.filter((o) => o.paymentMode === 'COD' && o.customerPhone?.length === 10).length;
 
+  if (authLoading) {
+    return (
+      <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: 1200, margin: '48px auto', padding: '0 20px', color: '#475569' }}>
+        Loading workspace...
+      </main>
+    );
+  }
+
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', maxWidth: 1200, margin: '24px auto', padding: '0 20px', color: '#0f172a' }}>
       <header style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 20 }}>
@@ -194,34 +229,65 @@ export default function VyaparGrowthApp() {
           <a href="/packing" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
             📦 Packing Staff
           </a>
-          <a href="/profit" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
-            💰 SKU Profit
-          </a>
-          <a href="/login" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
-            👤 Sign In / Multi-User
-          </a>
+          {user?.role === 'OWNER' && (
+            <a href="/profit" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
+              💰 SKU Profit
+            </a>
+          )}
+          {user && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 13 }}>
+              <span style={{ fontWeight: 700 }}>{user.name}</span>
+              <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: user.role === 'OWNER' ? '#dbeafe' : '#fef3c7', color: user.role === 'OWNER' ? '#1d4ed8' : '#b45309' }}>
+                {user.role}
+              </span>
+              <button
+                onClick={handleLogout}
+                style={{ padding: '4px 10px', border: '1px solid #cbd5e1', background: '#fff', borderRadius: 6, cursor: 'pointer', fontWeight: 600, fontSize: 12 }}
+              >
+                Logout
+              </button>
+            </div>
+          )}
         </div>
-        <div style={{ display: 'flex', gap: 8, background: '#f1f5f9', padding: 4, borderRadius: 10 }}>
-          <button
-            onClick={() => handleModeChange('MARKETPLACE')}
-            style={{
-              padding: '8px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 13,
-              background: mode === 'MARKETPLACE' ? '#ffffff' : 'transparent',
-            }}
-          >
-            Mode A: Marketplace (Flipkart / Meesho)
-          </button>
-          <button
-            onClick={() => handleModeChange('D2C')}
-            style={{
-              padding: '8px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 13,
-              background: mode === 'D2C' ? '#ffffff' : 'transparent',
-            }}
-          >
-            Mode B: D2C / WhatsApp Store
-          </button>
-        </div>
+        {user?.role === 'OWNER' && (
+          <div style={{ display: 'flex', gap: 8, background: '#f1f5f9', padding: 4, borderRadius: 10 }}>
+            <button
+              onClick={() => handleModeChange('MARKETPLACE')}
+              style={{
+                padding: '8px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 13,
+                background: mode === 'MARKETPLACE' ? '#ffffff' : 'transparent',
+              }}
+            >
+              Mode A: Marketplace (Flipkart / Meesho)
+            </button>
+            <button
+              onClick={() => handleModeChange('D2C')}
+              style={{
+                padding: '8px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 13,
+                background: mode === 'D2C' ? '#ffffff' : 'transparent',
+              }}
+            >
+              Mode B: D2C / WhatsApp Store
+            </button>
+          </div>
+        )}
       </header>
+
+      {user?.role === 'STAFF' ? (
+        <section style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 24, background: '#fff' }}>
+          <h2 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: 8 }}>Staff Packing Portal</h2>
+          <p style={{ fontSize: 14, color: '#475569', marginBottom: 16 }}>
+            You are signed in as <strong>STAFF</strong>. Open the Packing Staff workspace to record 360° packing videos and verify parcel weights.
+          </p>
+          <a
+            href="/packing"
+            style={{ display: 'inline-block', padding: '10px 18px', background: '#0f172a', color: '#fff', borderRadius: 8, textDecoration: 'none', fontWeight: 700, fontSize: 14 }}
+          >
+            📦 Go to Packing Staff
+          </a>
+        </section>
+      ) : (
+      <>
 
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginBottom: 20 }}>
         <div style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 16, background: '#fff' }}>
@@ -412,6 +478,8 @@ export default function VyaparGrowthApp() {
           </button>
         </div>
       </section>
+      </>
+      )}
     </main>
   );
 }

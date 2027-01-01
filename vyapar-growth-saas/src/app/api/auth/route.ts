@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import fs from 'node:fs';
+import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import { signSession, verifySession } from '@/lib/auth';
 
@@ -11,7 +13,22 @@ interface StoredUser {
   workspaceId: string;
 }
 
-const users = new Map<string, StoredUser>();
+const USERS_FILE = path.join(process.cwd(), '.vg_users.json');
+
+function loadUsers(): Map<string, StoredUser> {
+  try {
+    if (!fs.existsSync(USERS_FILE)) return new Map();
+    const raw = fs.readFileSync(USERS_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as Record<string, StoredUser>;
+    return new Map(Object.entries(parsed));
+  } catch {
+    return new Map();
+  }
+}
+
+function saveUsers(users: Map<string, StoredUser>): void {
+  fs.writeFileSync(USERS_FILE, JSON.stringify(Object.fromEntries(users), null, 2), 'utf8');
+}
 
 export async function GET(req: NextRequest) {
   const token = req.cookies.get('vg_session')?.value;
@@ -42,6 +59,8 @@ export async function POST(req: NextRequest) {
 
   const normalizedEmail = email.trim().toLowerCase();
 
+  const users = loadUsers();
+
   if (action === 'signup') {
     if (users.has(normalizedEmail)) {
       return NextResponse.json({ error: 'Account already exists' }, { status: 409 });
@@ -56,6 +75,7 @@ export async function POST(req: NextRequest) {
       workspaceId: `ws_${Date.now()}`,
     };
     users.set(normalizedEmail, user);
+    saveUsers(users);
     const token = signSession({
       userId: user.id,
       email: user.email,
