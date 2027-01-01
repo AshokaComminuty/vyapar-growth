@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vyapar Growth — BharatFlow AI</title>
+  <title>Vyapar Growth — Client Dashboard | BharatFlow AI</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
       --bg: #f8fafc; --surface: #ffffff; --ink: #0f172a; --muted: #475569;
@@ -13,127 +14,200 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
-    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
-    .brand { font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+    .brand { font-weight: 800; font-size: 1.15rem; display: flex; align-items: center; gap: 10px; }
     .plan-pill { background: #fff7ed; color: var(--accent); border: 1px solid #fed7aa; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
-    .container { max-width: 1180px; margin: 24px auto; padding: 0 20px; display: grid; gap: 20px; }
+    .container { max-width: 1220px; margin: 24px auto; padding: 0 20px; display: grid; gap: 20px; }
     .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
     .stat .k { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
     .stat .v { font-size: 1.65rem; font-weight: 800; margin-top: 4px; }
-    .main-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
     .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
-    .sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+    .setup-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    .input { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.88rem; }
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn { padding: 8px 14px; border-radius: 8px; border: none; font-weight: 600; font-size: 0.84rem; cursor: pointer; background: var(--accent); color: #fff; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .btn-dark { background: #0f172a; }
+    .btn-green { background: var(--emerald); }
+    .btn-outline { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+    .main-grid { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-    th { font-size: 0.78rem; text-transform: uppercase; color: var(--muted); }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    th { font-size: 0.76rem; text-transform: uppercase; color: var(--muted); }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; display: inline-block; }
     .high { background: var(--red-soft); color: var(--red); }
     .med { background: var(--amber-soft); color: var(--amber); }
     .low { background: var(--emerald-soft); color: var(--emerald); }
-    .btn { padding: 6px 12px; border-radius: 8px; border: none; font-weight: 600; font-size: 0.8rem; cursor: pointer; background: var(--accent); color: #fff; }
-    .btn:disabled { background: #cbd5e1; cursor: default; }
-    .chat-box { background: #efeae2; border-radius: 12px; padding: 14px; height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-    .msg { max-width: 82%; padding: 9px 12px; border-radius: 10px; font-size: 0.86rem; }
+    .chat-box { background: #efeae2; border-radius: 12px; padding: 14px; height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .msg { max-width: 85%; padding: 9px 12px; border-radius: 10px; font-size: 0.85rem; word-break: break-word; }
     .msg.user { align-self: flex-end; background: #d9fdd3; }
     .msg.bot { align-self: flex-start; background: #ffffff; }
     .chat-input { display: flex; gap: 8px; }
     .chat-input input { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; }
     .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .chip { background: #f1f5f9; border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; cursor: pointer; }
-    @media (max-width: 900px) { .stats, .main-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { .stats, .main-grid, .setup-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div class="topbar">
-    <div class="brand">BharatFlow AI <span class="plan-pill">Vyapar Growth • ₹999/mo</span></div>
-    <div style="display:flex;align-items:center;gap:12px;">
-      <span style="font-size:0.85rem;color:var(--muted);font-weight:600;">Channels: Amazon.in • Flipkart • Meesho • WhatsApp</span>
-      <button class="btn" id="voiceCallBtn" onclick="toggleVoiceCall()" style="background:#059669;">🎙️ Voice Call Team</button>
+    <div class="brand">BharatFlow AI <span class="plan-pill">Vyapar Growth • Client Portal</span></div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="btn btn-green" id="voiceCallBtn" onclick="toggleVoiceCall()">🎙️ Voice Call Team</button>
     </div>
   </div>
+
   <div class="container">
     <div class="stats">
-      <div class="stat"><div class="k">WhatsApp AI Usage</div><div class="v" id="convCount">1,240 / 2,500</div></div>
-      <div class="stat"><div class="k">COD Orders Verified</div><div class="v" id="verifiedCount">312</div></div>
+      <div class="stat"><div class="k">Total Orders Loaded</div><div class="v" id="totalOrders">4</div></div>
+      <div class="stat"><div class="k">High/Med Risk COD</div><div class="v" id="riskCount" style="color:var(--red)">3</div></div>
       <div class="stat"><div class="k">RTO Prevented (Est.)</div><div class="v" style="color:var(--emerald)" id="rtoSaved">₹38,400</div></div>
-      <div class="stat"><div class="k">Avg. Reply Time</div><div class="v">1.8 sec</div></div>
+      <div class="stat"><div class="k">AI Conversations</div><div class="v" id="convCount">1,240 / 2,500</div></div>
     </div>
-    <div class="card" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;">
-      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-        <strong style="font-size:0.9rem;">Client Store Setup:</strong>
-        <input id="storeName" type="text" value="KASTU DYNAMIC" placeholder="Store Name" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:0.85rem;" />
-        <input id="upiId" type="text" value="bharatflow@okaxis" placeholder="Merchant UPI ID" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:0.85rem;" />
+
+    <div class="card">
+      <h2>Step 1: Store Setup &amp; Order Upload (PDF / CSV)</h2>
+      <p class="sub">Apna Store Name aur UPI ID daalein, phir Flipkart/Meesho ka <strong>Invoice/Label PDF</strong> ya <strong>Orders CSV</strong> upload karein.</p>
+      <div class="setup-grid">
+        <input id="storeName" class="input" type="text" value="KASTU DYNAMIC" placeholder="Store Name (e.g. KASTU DYNAMIC)" />
+        <input id="upiId" class="input" type="text" value="bharatflow@okaxis" placeholder="Merchant UPI ID" />
+        <input id="sellerPhone" class="input" type="tel" value="919876543210" placeholder="Your WhatsApp Number" />
       </div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <label class="btn" style="background:#0f172a;cursor:pointer;">
-          📂 Upload Orders CSV
+      <div class="actions-bar">
+        <label class="btn btn-dark" style="cursor:pointer;">
+          📄 Upload Flipkart/Meesho PDF
+          <input type="file" accept=".pdf" onchange="handlePDF(event)" style="display:none;" />
+        </label>
+        <label class="btn btn-outline" style="cursor:pointer;">
+          📊 Upload Orders CSV
           <input type="file" accept=".csv" onchange="handleCSV(event)" style="display:none;" />
         </label>
-        <button class="btn" onclick="exportCSV()" style="background:#059669;">⬇ Export Report</button>
+        <button class="btn btn-green" onclick="exportCSV()">⬇ Export RTO Report (CSV)</button>
+        <span id="uploadStatus" style="font-size:0.84rem;color:var(--emerald);font-weight:600;"></span>
       </div>
     </div>
+
     <div class="main-grid">
       <div class="card">
-        <h2>COD-to-Prepaid RTO Guard</h2>
-        <p class="sub">High-risk COD orders flagged automatically. Send a WhatsApp + UPI prepaid nudge in 1 click.</p>
-        <table>
-          <thead><tr><th>Order</th><th>City</th><th>Amount</th><th>RTO Risk</th><th>Action</th></tr></thead>
-          <tbody id="ordersBody"></tbody>
-        </table>
+        <h2>Step 2: COD-to-Prepaid RTO Guard</h2>
+        <p class="sub">Har order ka RTO risk score dekhein aur 1-click mein WhatsApp + UPI payment link bhejein.</p>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Order ID</th><th>Customer / City</th><th>SKU / Product</th><th>Amount</th><th>RTO Risk</th><th>Action</th></tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
       </div>
+
       <div class="card">
-        <h2>WhatsApp AI Simulator (Hindi / Hinglish)</h2>
-        <p class="sub">Test how Vyapar Growth replies to your customers 24/7.</p>
+        <h2>Step 3: WhatsApp AI Assistant</h2>
+        <p class="sub">Customer ke sawal (Hindi / Hinglish / English) test karein.</p>
         <div class="quick">
-          <button class="chip" onclick="sendQuick('Mera order kahan hai?')">Mera order kahan hai?</button>
-          <button class="chip" onclick="sendQuick('COD order confirm karna hai')">COD confirm</button>
-          <button class="chip" onclick="sendQuick('UPI link bhejo')">UPI link bhejo</button>
+          <button class="chip" onclick="sendQuick('Mera order kahan hai?')">Order Track?</button>
+          <button class="chip" onclick="sendQuick('COD order confirm karna hai')">COD Confirm</button>
+          <button class="chip" onclick="sendQuick('UPI link bhejo')">UPI Link</button>
         </div>
         <div class="chat-box" id="chatBox">
-          <div class="msg bot">Namaste! 🙏 Main Vyapar Mitra AI hoon. Aapka order track karna hai ya UPI se pay karna hai?</div>
+          <div class="msg bot">Namaste! 🙏 Main Vyapar Mitra AI hoon. Aap apna Flipkart PDF ya CSV upload karein, main har COD order check karke UPI nudge ready kar dunga.</div>
         </div>
         <div class="chat-input">
-          <input id="chatIn" type="text" placeholder="Type in Hindi, Hinglish, or English..." onkeydown="if(event.key==='Enter')sendMsg()" />
+          <input id="chatIn" type="text" placeholder="Hindi, Hinglish ya English mein likhein..." onkeydown="if(event.key==='Enter')sendMsg()" />
           <button class="btn" onclick="sendMsg()">Send</button>
         </div>
       </div>
     </div>
   </div>
+
   <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
     const orders = [
-      { id: '#BF-4821', city: 'Surat, GJ', amt: 1299, risk: 'High', cls: 'high', done: false },
-      { id: '#BF-4822', city: 'Jaipur, RJ', amt: 899, risk: 'Medium', cls: 'med', done: false },
-      { id: '#BF-4823', city: 'Indore, MP', amt: 1499, risk: 'High', cls: 'high', done: false },
-      { id: '#BF-4824', city: 'Lucknow, UP', amt: 649, risk: 'Low', cls: 'low', done: true }
+      { id: 'OD439497784766279100', city: 'Abhirami • Kanniyakumari (629161)', sku: 'FASTXUSB', amt: 499, risk: 'Medium', cls: 'med', done: false },
+      { id: 'OD439554625600633100', city: 'Anushiya • Thoothukudi (628204)', sku: 'FASTXUSB', amt: 499, risk: 'Medium', cls: 'med', done: false },
+      { id: 'OD339556718393288100', city: 'Guru Bhai • Bhadrak (756121)', sku: 'KS_T8Smart', amt: 1499, risk: 'High', cls: 'high', done: false },
+      { id: 'FK-9013', city: 'Indore, MP (452001)', sku: 'SAREE-SLK-09', amt: 1999, risk: 'Low', cls: 'low', done: true }
     ];
-    let verified = 312, saved = 38400, convs = 1240;
+    let saved = 38400, convs = 1240;
+
     function renderOrders() {
+      document.getElementById('totalOrders').textContent = orders.length;
+      document.getElementById('riskCount').textContent = orders.filter(o => !o.done && o.risk !== 'Low').length;
       document.getElementById('ordersBody').innerHTML = orders.map((o, i) => `
         <tr>
           <td><strong>${o.id}</strong></td>
           <td>${o.city}</td>
+          <td>${o.sku}</td>
           <td>₹${o.amt}</td>
           <td><span class="badge ${o.cls}">${o.risk}</span></td>
-          <td>${o.done ? '<span style="color:var(--emerald);font-weight:700;">✓ Verified</span>' : `<button class="btn" onclick="nudge(${i})">Send UPI Nudge</button>`}</td>
+          <td>
+            ${o.done
+              ? '<span style="color:var(--emerald);font-weight:700;">✓ Verified</span>'
+              : `<button class="btn" onclick="nudge(${i})">Send UPI Nudge</button>`}
+          </td>
         </tr>
       `).join('');
     }
+
     function nudge(i) {
       const store = document.getElementById('storeName').value.trim() || 'BharatFlow Store';
       const upi = document.getElementById('upiId').value.trim() || 'bharatflow@okaxis';
       const o = orders[i];
       o.done = true;
-      verified++; saved += 350; convs++;
-      document.getElementById('verifiedCount').textContent = verified;
+      saved += 350; convs++;
       document.getElementById('rtoSaved').textContent = '₹' + saved.toLocaleString('en-IN');
       document.getElementById('convCount').textContent = convs.toLocaleString('en-IN') + ' / 2,500';
       renderOrders();
+
+      const payAmt = Math.max(1, o.amt - 50);
+      const waText = encodeURIComponent(`Namaste! ${store} se aapka order ${o.id} (${o.sku}) confirm karne ke liye message hai. Agar aap abhi UPI se pay karte hain toh ₹50 discount milega (Pay ₹${payAmt}): upi://pay?pa=${upi}&am=${payAmt}`);
       const box = document.getElementById('chatBox');
-      box.innerHTML += `<div class="msg bot"><strong>[${store}]</strong> Sent UPI Nudge for ${o.id}: ₹50 off if paid via <code>upi://pay?pa=${upi}&am=${Math.max(1, o.amt - 50)}</code></div>`;
+      box.innerHTML += `<div class="msg bot"><strong>[${store}]</strong> Order <b>${o.id}</b> ke liye UPI Nudge ready hai! <br><a href="https://wa.me/?text=${waText}" target="_blank" style="color:var(--accent);font-weight:700;">📲 Open in WhatsApp</a></div>`;
       box.scrollTop = box.scrollHeight;
     }
+
+    async function handlePDF(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const status = document.getElementById('uploadStatus');
+      status.textContent = 'Reading PDF...';
+      try {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        orders.length = 0;
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          const txt = content.items.map(it => it.str).join(' ');
+          const oid = (txt.match(/(OD\d{10,25})/) || [])[1] || `PDF-ORD-${p}`;
+          const pin = (txt.match(/(\d{6})/) || [])[1] || '000000';
+          const isCOD = /\bCOD\b/i.test(txt);
+          const skuMatch = txt.match(/1\s+([A-Za-z0-9_-]{3,20})\s*\|/);
+          const sku = skuMatch ? skuMatch[1] : 'Product';
+          const amt = /Smartwatch|Watch/i.test(txt) ? 1499 : 499;
+          const risk = !isCOD ? 'Low' : (amt >= 1200 ? 'High' : 'Medium');
+          orders.push({
+            id: oid,
+            city: `PIN ${pin}`,
+            sku,
+            amt,
+            risk,
+            cls: risk === 'High' ? 'high' : (risk === 'Medium' ? 'med' : 'low'),
+            done: !isCOD
+          });
+        }
+        renderOrders();
+        status.textContent = `✓ Loaded ${orders.length} orders from ${file.name}`;
+      } catch (err) {
+        status.textContent = 'Error reading PDF: ' + err.message;
+      }
+    }
+
     function handleCSV(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -153,6 +227,7 @@
           orders.push({
             id: row.order_id || row.order_item_id || `ORD-${i}`,
             city: row.city || row.buyer_city || 'India',
+            sku: row.sku || row.fsn || 'SKU',
             amt: Math.round(amt),
             risk,
             cls: risk === 'High' ? 'high' : (risk === 'Medium' ? 'med' : 'low'),
@@ -160,17 +235,20 @@
           });
         }
         renderOrders();
+        document.getElementById('uploadStatus').textContent = `✓ Loaded ${orders.length} orders from ${file.name}`;
       };
       reader.readAsText(file);
     }
+
     function exportCSV() {
-      const rows = [['Order ID', 'City', 'Amount', 'RTO Risk', 'Status'], ...orders.map(o => [o.id, o.city, o.amt, o.risk, o.done ? 'Verified' : 'Pending'])];
+      const rows = [['Order ID', 'Customer/City', 'SKU', 'Amount', 'RTO Risk', 'Status'], ...orders.map(o => [o.id, o.city, o.sku, o.amt, o.risk, o.done ? 'Verified' : 'Pending'])];
       const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'vyapar_growth_rto_report.csv';
       a.click();
     }
+
     function sendQuick(t) { document.getElementById('chatIn').value = t; sendMsg(); }
     function sendMsg() {
       const inp = document.getElementById('chatIn');
@@ -183,9 +261,9 @@
       document.getElementById('convCount').textContent = convs.toLocaleString('en-IN') + ' / 2,500';
       let reply = "Ji bilkul! Main aapki madad karta hoon. Kripya apna Order ID share karein.";
       const low = txt.toLowerCase();
-      if (low.includes('kahan') || low.includes('track')) reply = "Aapka order #BF-4821 Surat hub se dispatch ho chuka hai aur kal deliver hoga! 🚚";
+      if (low.includes('kahan') || low.includes('track')) reply = "Aapka order dispatch ho chuka hai aur kal deliver hoga! 🚚";
       else if (low.includes('cod') || low.includes('confirm')) reply = "Aapka COD order confirm ho gaya hai! ✅ Agar aap ₹50 discount chahte hain, toh UPI se prepaid kar sakte hain.";
-      else if (low.includes('upi') || low.includes('link')) reply = "Yeh raha aapka instant UPI link (₹50 off applied): upi://pay?pa=bharatflow@okaxis&am=1249 💳";
+      else if (low.includes('upi') || low.includes('link')) reply = `Yeh raha aapka instant UPI link: upi://pay?pa=${document.getElementById('upiId').value}&am=1249 💳`;
       setTimeout(() => {
         box.innerHTML += `<div class="msg bot">${reply}</div>`;
         box.scrollTop = box.scrollHeight;
@@ -193,8 +271,7 @@
       }, 250);
     }
 
-    let recognition = null;
-    let voiceActive = false;
+    let recognition = null, voiceActive = false;
     function speakReply(text) {
       if (!voiceActive || !('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
@@ -205,33 +282,29 @@
     function toggleVoiceCall() {
       const btn = document.getElementById('voiceCallBtn');
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        alert('Voice Call uses Web Speech API. Please open in Chrome or Edge.');
-        return;
-      }
+      if (!SpeechRec) { alert('Voice Call ke liye Chrome ya Edge browser use karein.'); return; }
       if (voiceActive) {
         voiceActive = false;
         if (recognition) recognition.stop();
         window.speechSynthesis.cancel();
         btn.textContent = '🎙️ Voice Call Team';
-        btn.style.background = '#059669';
+        btn.className = 'btn btn-green';
         return;
       }
       voiceActive = true;
       btn.textContent = '🔴 End Voice Call';
+      btn.className = 'btn';
       btn.style.background = '#dc2626';
       recognition = new SpeechRec();
       recognition.lang = 'en-IN';
       recognition.continuous = true;
-      recognition.interimResults = false;
       recognition.onresult = (e) => {
-        const transcript = e.results[e.results.length - 1][0].transcript;
-        document.getElementById('chatIn').value = transcript;
+        document.getElementById('chatIn').value = e.results[e.results.length - 1][0].transcript;
         sendMsg();
       };
       recognition.onend = () => { if (voiceActive) recognition.start(); };
       recognition.start();
-      speakReply('Namaste CEO! Voice call connected. How can the Vyapar Growth team help you?');
+      speakReply('Namaste CEO! Voice call connected.');
     }
     renderOrders();
   </script>
