@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vyapar Growth — BharatFlow AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --ink: #0f172a; --muted: #475569;
+      --border: #e2e8f0; --accent: #ea580c; --emerald: #059669; --emerald-soft: #ecfdf5;
+      --amber: #d97706; --amber-soft: #fffbeb; --red: #dc2626; --red-soft: #fef2f2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+    .plan-pill { background: #fff7ed; color: var(--accent); border: 1px solid #fed7aa; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .container { max-width: 1180px; margin: 24px auto; padding: 0 20px; display: grid; gap: 20px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .stat .k { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .stat .v { font-size: 1.65rem; font-weight: 800; margin-top: 4px; }
+    .main-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .card h2 { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+    .sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.78rem; text-transform: uppercase; color: var(--muted); }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .high { background: var(--red-soft); color: var(--red); }
+    .med { background: var(--amber-soft); color: var(--amber); }
+    .low { background: var(--emerald-soft); color: var(--emerald); }
+    .btn { padding: 6px 12px; border-radius: 8px; border: none; font-weight: 600; font-size: 0.8rem; cursor: pointer; background: var(--accent); color: #fff; }
+    .btn:disabled { background: #cbd5e1; cursor: default; }
+    .chat-box { background: #efeae2; border-radius: 12px; padding: 14px; height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .msg { max-width: 82%; padding: 9px 12px; border-radius: 10px; font-size: 0.86rem; }
+    .msg.user { align-self: flex-end; background: #d9fdd3; }
+    .msg.bot { align-self: flex-start; background: #ffffff; }
+    .chat-input { display: flex; gap: 8px; }
+    .chat-input input { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; }
+    .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip { background: #f1f5f9; border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 0.75rem; cursor: pointer; }
+    @media (max-width: 900px) { .stats, .main-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">BharatFlow AI <span class="plan-pill">Vyapar Growth • ₹999/mo</span></div>
+    <div style="font-size:0.85rem;color:var(--muted);font-weight:600;">Channels: Amazon.in • Flipkart • Meesho • WhatsApp</div>
+  </div>
+  <div class="container">
+    <div class="stats">
+      <div class="stat"><div class="k">WhatsApp AI Usage</div><div class="v" id="convCount">1,240 / 2,500</div></div>
+      <div class="stat"><div class="k">COD Orders Verified</div><div class="v" id="verifiedCount">312</div></div>
+      <div class="stat"><div class="k">RTO Prevented (Est.)</div><div class="v" style="color:var(--emerald)" id="rtoSaved">₹38,400</div></div>
+      <div class="stat"><div class="k">Avg. Reply Time</div><div class="v">1.8 sec</div></div>
+    </div>
+    <div class="main-grid">
+      <div class="card">
+        <h2>COD-to-Prepaid RTO Guard</h2>
+        <p class="sub">High-risk COD orders flagged automatically. Send a WhatsApp + UPI prepaid nudge in 1 click.</p>
+        <table>
+          <thead><tr><th>Order</th><th>City</th><th>Amount</th><th>RTO Risk</th><th>Action</th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>WhatsApp AI Simulator (Hindi / Hinglish)</h2>
+        <p class="sub">Test how Vyapar Growth replies to your customers 24/7.</p>
+        <div class="quick">
+          <button class="chip" onclick="sendQuick('Mera order kahan hai?')">Mera order kahan hai?</button>
+          <button class="chip" onclick="sendQuick('COD order confirm karna hai')">COD confirm</button>
+          <button class="chip" onclick="sendQuick('UPI link bhejo')">UPI link bhejo</button>
+        </div>
+        <div class="chat-box" id="chatBox">
+          <div class="msg bot">Namaste! 🙏 Main Vyapar Mitra AI hoon. Aapka order track karna hai ya UPI se pay karna hai?</div>
+        </div>
+        <div class="chat-input">
+          <input id="chatIn" type="text" placeholder="Type in Hindi, Hinglish, or English..." onkeydown="if(event.key==='Enter')sendMsg()" />
+          <button class="btn" onclick="sendMsg()">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const orders = [
+      { id: '#BF-4821', city: 'Surat, GJ', amt: 1299, risk: 'High', cls: 'high', done: false },
+      { id: '#BF-4822', city: 'Jaipur, RJ', amt: 899, risk: 'Medium', cls: 'med', done: false },
+      { id: '#BF-4823', city: 'Indore, MP', amt: 1499, risk: 'High', cls: 'high', done: false },
+      { id: '#BF-4824', city: 'Lucknow, UP', amt: 649, risk: 'Low', cls: 'low', done: true }
+    ];
+    let verified = 312, saved = 38400, convs = 1240;
+    function renderOrders() {
+      document.getElementById('ordersBody').innerHTML = orders.map((o, i) => `
+        <tr>
+          <td><strong>${o.id}</strong></td>
+          <td>${o.city}</td>
+          <td>₹${o.amt}</td>
+          <td><span class="badge ${o.cls}">${o.risk}</span></td>
+          <td>${o.done ? '<span style="color:var(--emerald);font-weight:700;">✓ Verified</span>' : `<button class="btn" onclick="nudge(${i})">Send UPI Nudge</button>`}</td>
+        </tr>
+      `).join('');
+    }
+    function nudge(i) {
+      orders[i].done = true;
+      verified++; saved += 350; convs++;
+      document.getElementById('verifiedCount').textContent = verified;
+      document.getElementById('rtoSaved').textContent = '₹' + saved.toLocaleString('en-IN');
+      document.getElementById('convCount').textContent = convs.toLocaleString('en-IN') + ' / 2,500';
+      renderOrders();
+    }
+    function sendQuick(t) { document.getElementById('chatIn').value = t; sendMsg(); }
+    function sendMsg() {
+      const inp = document.getElementById('chatIn');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const box = document.getElementById('chatBox');
+      box.innerHTML += `<div class="msg user">${txt}</div>`;
+      inp.value = '';
+      convs++;
+      document.getElementById('convCount').textContent = convs.toLocaleString('en-IN') + ' / 2,500';
+      let reply = "Ji bilkul! Main aapki madad karta hoon. Kripya apna Order ID share karein.";
+      const low = txt.toLowerCase();
+      if (low.includes('kahan') || low.includes('track')) reply = "Aapka order #BF-4821 Surat hub se dispatch ho chuka hai aur kal deliver hoga! 🚚";
+      else if (low.includes('cod') || low.includes('confirm')) reply = "Aapka COD order confirm ho gaya hai! ✅ Agar aap ₹50 discount chahte hain, toh UPI se prepaid kar sakte hain.";
+      else if (low.includes('upi') || low.includes('link')) reply = "Yeh raha aapka instant UPI link (₹50 off applied): upi://pay?pa=bharatflow@okaxis&am=1249 💳";
+      setTimeout(() => {
+        box.innerHTML += `<div class="msg bot">${reply}</div>`;
+        box.scrollTop = box.scrollHeight;
+      }, 250);
+    }
+    renderOrders();
+  </script>
+</body>
+</html>
