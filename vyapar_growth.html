@@ -74,10 +74,22 @@
         <strong>Marketplace Mode:</strong> Pre-dispatch RTO &amp; SPF protection for Flipkart/Meesho. Off-platform UPI nudges are disabled to protect your seller account.
       </p>
       <div class="setup-grid">
-        <input id="storeName" class="input" type="text" value="KASTU DYNAMIC" placeholder="Store Name" />
-        <input id="upiId" class="input" type="text" value="bharatflow@okaxis" placeholder="Merchant UPI ID (D2C only)" />
-        <input id="sellerPhone" class="input" type="tel" value="919876543210" placeholder="Support Callback Number (D2C)" />
-        <input id="discountAmt" class="input" type="number" value="50" min="0" placeholder="Prepaid Discount ₹ (D2C)" />
+        <div>
+          <label for="storeName" style="display:block;font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Store Name</label>
+          <input id="storeName" class="input" type="text" value="KASTU DYNAMIC" placeholder="Store Name" />
+        </div>
+        <div>
+          <label for="upiId" style="display:block;font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Merchant UPI ID</label>
+          <input id="upiId" class="input" type="text" value="bharatflow@okaxis" placeholder="Merchant UPI ID (D2C only)" />
+        </div>
+        <div>
+          <label for="sellerPhone" style="display:block;font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Support / Callback WhatsApp</label>
+          <input id="sellerPhone" class="input" type="tel" value="919876543210" placeholder="Support Callback Number (D2C)" />
+        </div>
+        <div>
+          <label for="discountAmt" style="display:block;font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Prepaid Discount (₹)</label>
+          <input id="discountAmt" class="input" type="number" value="50" min="0" placeholder="Prepaid Discount ₹ (D2C)" />
+        </div>
       </div>
       <div class="actions-bar">
         <label class="btn btn-dark" style="cursor:pointer;">
@@ -140,7 +152,14 @@
 
     let currentMode = 'marketplace';
     let orders = [];
+    let lastMessageText = '';
     const rtoHistory = { pincodes: new Set(), skus: new Set() };
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
 
     function setMode(mode) {
       currentMode = mode;
@@ -149,6 +168,7 @@
 
       const isMkt = mode === 'marketplace';
       document.getElementById('upiId').disabled = isMkt;
+      document.getElementById('sellerPhone').disabled = isMkt;
       document.getElementById('discountAmt').disabled = isMkt;
       document.getElementById('rtoHistoryLabel').style.display = isMkt ? 'inline-flex' : 'none';
       document.getElementById('kpi4Label').textContent = isMkt ? 'SPF / Packing Verified' : 'D2C Nudges Ready';
@@ -156,12 +176,18 @@
       document.getElementById('modeDesc').innerHTML = isMkt
         ? '<strong>Marketplace Mode:</strong> Pre-dispatch RTO &amp; SPF protection for Flipkart/Meesho. Off-platform UPI nudges are disabled to protect your seller account.'
         : '<strong>D2C / WhatsApp Store Mode:</strong> COD-to-Prepaid flow for direct orders with valid 10-digit customer phone numbers.';
+      document.getElementById('tableSub').textContent = isMkt
+        ? 'Upload a Flipkart/Meesho PDF or CSV to flag high-risk COD orders and track packing proof.'
+        : 'Upload your D2C / WhatsApp orders CSV to generate 1-click WhatsApp + UPI prepaid nudges.';
       document.getElementById('sideTitle').textContent = isMkt ? 'Step 3: SPF & Dispatch Checklist' : 'Step 3: Message Template Preview';
       document.getElementById('sideSub').textContent = isMkt
         ? 'Use this checklist before handing high-risk COD parcels to the courier.'
         : 'Click "Preview / Send" on any D2C order to generate a WhatsApp message with your UPI & callback number.';
+      lastMessageText = '';
       if (isMkt) {
         document.getElementById('templateBox').textContent = 'Marketplace Mode Active:\n• Record 360° packing video showing AWB & SKU.\n• Verify parcel weight matches invoice.\n• Never collect off-platform UPI on Flipkart/Meesho orders.';
+      } else {
+        document.getElementById('templateBox').textContent = "D2C Mode Active:\nClick 'Preview / Send' on any COD order with a valid 10-digit phone number to generate a WhatsApp + UPI payment link.";
       }
       renderOrders();
     }
@@ -204,9 +230,16 @@
         if (currentMode === 'marketplace' && o.videoOk && o.weightOk) kpi4++;
         if (currentMode === 'd2c' && o.phone && o.phone.length === 10 && o.mode === 'COD') kpi4++;
 
+        const safeId = escapeHtml(o.id);
+        const safeCity = escapeHtml(o.city);
+        const safePin = escapeHtml(o.pincode);
+        const safeSku = escapeHtml(o.sku);
+        const safePhone = escapeHtml(o.phone);
+        const safeReasons = scored.reasons.map(escapeHtml).join(' • ');
+
         const destInfo = currentMode === 'd2c'
-          ? `${o.city} (${o.pincode})<br><span class="reason">📱 ${o.phone ? '+91 ' + o.phone : 'Missing 10-digit phone'}</span>`
-          : `${o.city} (${o.pincode})`;
+          ? `${safeCity} (${safePin})<br><span class="reason">📱 ${safePhone ? '+91 ' + safePhone : 'Missing 10-digit phone'}</span>`
+          : `${safeCity} (${safePin})`;
 
         const actionCell = currentMode === 'marketplace'
           ? `<label style="display:block;font-size:0.78rem;"><input type="checkbox" ${o.videoOk ? 'checked' : ''} onchange="toggleSPF(${i},'videoOk',this.checked)"> Video Recorded</label>
@@ -218,11 +251,11 @@
                   : '<span style="color:var(--red);font-size:0.78rem;font-weight:600;">No 10-digit phone</span>'));
 
         return `<tr>
-          <td><strong>${o.id}</strong></td>
+          <td><strong>${safeId}</strong></td>
           <td>${destInfo}</td>
-          <td>${o.sku}</td>
-          <td>₹${o.amt}<br><span class="reason">${o.mode}</span></td>
-          <td><span class="badge ${scored.cls}">${scored.risk}</span><div class="reason">${scored.reasons.join(' • ')}</div></td>
+          <td>${safeSku}</td>
+          <td>₹${o.amt}<br><span class="reason">${escapeHtml(o.mode)}</span></td>
+          <td><span class="badge ${scored.cls}">${escapeHtml(scored.risk)}</span><div class="reason">${safeReasons}</div></td>
           <td>${actionCell}</td>
         </tr>`;
       }).join('');
@@ -242,12 +275,14 @@
       const disc = Math.max(0, parseInt(document.getElementById('discountAmt').value || '0', 10));
       const payAmt = Math.max(1, o.amt - disc);
       const msg = `Namaste! ${store} se aapka COD order ${o.id} (${o.sku}, ₹${o.amt}) confirm karne ke liye message hai.\n\nAgar aap abhi UPI se prepaid karte hain toh ₹${disc} discount milega (Pay ₹${payAmt}):\nupi://pay?pa=${upi}&am=${payAmt}\n\nSupport / Callback: ${support || 'Reply here'}`;
+      lastMessageText = msg;
       const box = document.getElementById('templateBox');
-      box.innerHTML = `${msg}\n\n<a class="btn btn-green" href="https://wa.me/91${o.phone}?text=${encodeURIComponent(msg)}" target="_blank">📲 Open WhatsApp (+91 ${o.phone})</a>`;
+      box.innerHTML = `${escapeHtml(msg)}\n\n<a class="btn btn-green" href="https://wa.me/91${encodeURIComponent(o.phone)}?text=${encodeURIComponent(msg)}" target="_blank">📲 Open WhatsApp (+91 ${escapeHtml(o.phone)})</a>`;
     }
 
     function copyTemplate() {
-      navigator.clipboard.writeText(document.getElementById('templateBox').innerText);
+      const text = lastMessageText || document.getElementById('templateBox').innerText;
+      navigator.clipboard.writeText(text);
     }
 
     function setStatus(msg, isErr = false) {
