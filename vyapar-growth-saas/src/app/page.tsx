@@ -229,6 +229,9 @@ export default function VyaparGrowthApp() {
           <a href="/packing" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
             📦 Packing Staff
           </a>
+          <a href="/tracking" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
+            📍 Auto-Track
+          </a>
           {user?.role === 'OWNER' && (
             <a href="/profit" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
               💰 SKU Profit

@@ -1,0 +1,10 @@
+{
+  "admin@gmail.com": {
+    "id": "usr_1798817710115",
+    "email": "admin@gmail.com",
+    "name": "Admin",
+    "passwordHash": "$2b$10$o0Vx97F.7aswlc6Cvs3CGeck3ZNveIqR.oWzc4u4tvGsm4cOj7mk2",
+    "role": "OWNER",
+    "workspaceId": "ws_1798817710115"
+  }
+}
