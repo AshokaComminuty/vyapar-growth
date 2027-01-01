@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  PACKING_STAFF
+}
+
+enum PlanTier {
+  FREE_TRIAL
+  STARTER
+  GROWTH
+}
+
+enum StoreMode {
+  MARKETPLACE
+  D2C
+}
+
+enum PaymentMode {
+  COD
+  PREPAID
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id           String            @id @default(cuid())
+  email        String            @unique
+  name         String?
+  passwordHash String?
+  googleId     String?           @unique
+  createdAt    DateTime          @default(now())
+  memberships  WorkspaceMember[]
+  packingLogs  PackingProof[]
+}
+
+model Workspace {
+  id              String            @id @default(cuid())
+  name            String
+  upiId           String?
+  supportPhone    String?
+  prepaidDiscount Int               @default(50)
+  highCodThreshold Int              @default(1200)
+  createdAt       DateTime          @default(now())
+  members         WorkspaceMember[]
+  subscription    Subscription?
+  orders          Order[]
+  rtoHistory      RtoHistory[]
+  settlements     Settlement[]
+  d2cNudges       D2cNudge[]
+}
+
+model WorkspaceMember {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        Role      @default(OWNER)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+}
+
+model Subscription {
+  id                     String   @id @default(cuid())
+  workspaceId            String   @unique
+  plan                   PlanTier @default(FREE_TRIAL)
+  status                 String   @default("ACTIVE")
+  razorpaySubscriptionId String?  @unique
+  razorpayCustomerId     String?
+  currentPeriodEnd       DateTime?
+  createdAt              DateTime @default(now())
+  workspace              Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model Order {
+  id           String        @id @default(cuid())
+  workspaceId  String
+  externalId   String
+  awb          String?
+  mode         StoreMode     @default(MARKETPLACE)
+  channel      String        @default("FLIPKART")
+  sku          String
+  qty          Int           @default(1)
+  amount       Int
+  paymentMode  PaymentMode   @default(COD)
+  pincode      String
+  city         String
+  address      String?
+  customerPhone String?
+  riskLevel    RiskLevel     @default(LOW)
+  riskReasons  String[]
+  createdAt    DateTime      @default(now())
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  packingProof PackingProof?
+  d2cNudges    D2cNudge[]
+
+  @@unique([workspaceId, externalId])
+  @@index([workspaceId, pincode])
+  @@index([workspaceId, sku])
+}
+
+model RtoHistory {
+  id          String    @id @default(cuid())
+  workspaceId String
+  orderId     String?
+  sku         String
+  pincode     String
+  reason      String?
+  recordedAt  DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, pincode])
+  @@index([workspaceId, sku])
+}
+
+model PackingProof {
+  id             String   @id @default(cuid())
+  orderId        String   @unique
+  videoRecorded  Boolean  @default(false)
+  weightVerified Boolean  @default(false)
+  weightGrams    Int?
+  proofUrl       String?
+  verifiedById   String?
+  verifiedAt     DateTime @default(now())
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  verifiedBy     User?    @relation(fields: [verifiedById], references: [id])
+}
+
+model Settlement {
+  id              String    @id @default(cuid())
+  workspaceId     String
+  orderId         String
+  sku             String
+  grossAmount     Int
+  commissionFee   Int
+  shippingFee     Int
+  rtoLoss         Int       @default(0)
+  spfRecovered    Int       @default(0)
+  netProfit       Int
+  settledAt       DateTime  @default(now())
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, sku])
+}
+
+model D2cNudge {
+  id                    String    @id @default(cuid())
+  workspaceId           String
+  orderId               String
+  customerPhone         String
+  discountApplied       Int
+  razorpayPaymentLinkId String?
+  paymentUrl            String?
+  status                String    @default("SENT")
+  paidAt                DateTime?
+  createdAt             DateTime  @default(now())
+  workspace             Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  order                 Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
