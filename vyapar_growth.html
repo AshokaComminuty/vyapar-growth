@@ -48,7 +48,10 @@
 <body>
   <div class="topbar">
     <div class="brand">BharatFlow AI <span class="plan-pill">Vyapar Growth • ₹999/mo</span></div>
-    <div style="font-size:0.85rem;color:var(--muted);font-weight:600;">Channels: Amazon.in • Flipkart • Meesho • WhatsApp</div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span style="font-size:0.85rem;color:var(--muted);font-weight:600;">Channels: Amazon.in • Flipkart • Meesho • WhatsApp</span>
+      <button class="btn" id="voiceCallBtn" onclick="toggleVoiceCall()" style="background:#059669;">🎙️ Voice Call Team</button>
+    </div>
   </div>
   <div class="container">
     <div class="stats">
@@ -129,7 +132,49 @@
       setTimeout(() => {
         box.innerHTML += `<div class="msg bot">${reply}</div>`;
         box.scrollTop = box.scrollHeight;
+        speakReply(reply);
       }, 250);
+    }
+
+    let recognition = null;
+    let voiceActive = false;
+    function speakReply(text) {
+      if (!voiceActive || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-IN';
+      window.speechSynthesis.speak(utter);
+    }
+    function toggleVoiceCall() {
+      const btn = document.getElementById('voiceCallBtn');
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert('Voice Call uses Web Speech API. Please open in Chrome or Edge.');
+        return;
+      }
+      if (voiceActive) {
+        voiceActive = false;
+        if (recognition) recognition.stop();
+        window.speechSynthesis.cancel();
+        btn.textContent = '🎙️ Voice Call Team';
+        btn.style.background = '#059669';
+        return;
+      }
+      voiceActive = true;
+      btn.textContent = '🔴 End Voice Call';
+      btn.style.background = '#dc2626';
+      recognition = new SpeechRec();
+      recognition.lang = 'en-IN';
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.onresult = (e) => {
+        const transcript = e.results[e.results.length - 1][0].transcript;
+        document.getElementById('chatIn').value = transcript;
+        sendMsg();
+      };
+      recognition.onend = () => { if (voiceActive) recognition.start(); };
+      recognition.start();
+      speakReply('Namaste CEO! Voice call connected. How can the Vyapar Growth team help you?');
     }
     renderOrders();
   </script>
