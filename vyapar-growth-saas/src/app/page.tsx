@@ -190,7 +190,13 @@ export default function VyaparGrowthApp() {
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800 }}>BharatFlow AI — Vyapar Growth</h1>
           <p style={{ fontSize: 13, color: '#475569' }}>Multi-Tenant RTO, SPF &amp; D2C COD-to-Prepaid Platform</p>
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <a href="/packing" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
+            📦 Packing Staff
+          </a>
+          <a href="/profit" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
+            💰 SKU Profit
+          </a>
           <a href="/login" style={{ padding: '8px 14px', border: '1px solid #cbd5e1', borderRadius: 8, textDecoration: 'none', color: '#0f172a', fontWeight: 700, fontSize: 13 }}>
             👤 Sign In / Multi-User
           </a>
