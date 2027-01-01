@@ -60,6 +60,20 @@
       <div class="stat"><div class="k">RTO Prevented (Est.)</div><div class="v" style="color:var(--emerald)" id="rtoSaved">₹38,400</div></div>
       <div class="stat"><div class="k">Avg. Reply Time</div><div class="v">1.8 sec</div></div>
     </div>
+    <div class="card" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 20px;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <strong style="font-size:0.9rem;">Client Store Setup:</strong>
+        <input id="storeName" type="text" value="KASTU DYNAMIC" placeholder="Store Name" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:0.85rem;" />
+        <input id="upiId" type="text" value="bharatflow@okaxis" placeholder="Merchant UPI ID" style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:0.85rem;" />
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <label class="btn" style="background:#0f172a;cursor:pointer;">
+          📂 Upload Orders CSV
+          <input type="file" accept=".csv" onchange="handleCSV(event)" style="display:none;" />
+        </label>
+        <button class="btn" onclick="exportCSV()" style="background:#059669;">⬇ Export Report</button>
+      </div>
+    </div>
     <div class="main-grid">
       <div class="card">
         <h2>COD-to-Prepaid RTO Guard</h2>
@@ -107,12 +121,55 @@
       `).join('');
     }
     function nudge(i) {
-      orders[i].done = true;
+      const store = document.getElementById('storeName').value.trim() || 'BharatFlow Store';
+      const upi = document.getElementById('upiId').value.trim() || 'bharatflow@okaxis';
+      const o = orders[i];
+      o.done = true;
       verified++; saved += 350; convs++;
       document.getElementById('verifiedCount').textContent = verified;
       document.getElementById('rtoSaved').textContent = '₹' + saved.toLocaleString('en-IN');
       document.getElementById('convCount').textContent = convs.toLocaleString('en-IN') + ' / 2,500';
       renderOrders();
+      const box = document.getElementById('chatBox');
+      box.innerHTML += `<div class="msg bot"><strong>[${store}]</strong> Sent UPI Nudge for ${o.id}: ₹50 off if paid via <code>upi://pay?pa=${upi}&am=${Math.max(1, o.amt - 50)}</code></div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+    function handleCSV(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const lines = ev.target.result.split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) return;
+        const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/\s+/g, '_'));
+        orders.length = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',');
+          const row = {};
+          headers.forEach((h, idx) => row[h] = (cols[idx] || '').trim());
+          const amt = parseFloat(row.amount || row.selling_price || row.total || '999') || 999;
+          const mode = (row.payment_mode || row.payment_type || 'COD').toUpperCase();
+          const risk = mode !== 'COD' ? 'Low' : (amt >= 1200 ? 'High' : 'Medium');
+          orders.push({
+            id: row.order_id || row.order_item_id || `ORD-${i}`,
+            city: row.city || row.buyer_city || 'India',
+            amt: Math.round(amt),
+            risk,
+            cls: risk === 'High' ? 'high' : (risk === 'Medium' ? 'med' : 'low'),
+            done: mode !== 'COD'
+          });
+        }
+        renderOrders();
+      };
+      reader.readAsText(file);
+    }
+    function exportCSV() {
+      const rows = [['Order ID', 'City', 'Amount', 'RTO Risk', 'Status'], ...orders.map(o => [o.id, o.city, o.amt, o.risk, o.done ? 'Verified' : 'Pending'])];
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vyapar_growth_rto_report.csv';
+      a.click();
     }
     function sendQuick(t) { document.getElementById('chatIn').value = t; sendMsg(); }
     function sendMsg() {
